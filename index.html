@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enhanced Sensor Classification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #14161B;
+    --panel: #1A1D24;
+    --border: #2A2E35;
+    --green: #2ECC71;
+    --amber: #E69138;
+    --blue: #5D8AA8;
+    --red: #E74C3C;
+    --dim: #4D5666;
+    --mid: #7A8AA0;
+    --text: #D3D3D3;
+    --bright: #EEF4FA;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 80px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  header { padding: 100px 0 80px; position: relative; overflow: hidden; }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.35;
+    animation: gridshift 20s linear infinite;
+  }
+  @keyframes gridshift { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }
+  header::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 100%, rgba(20,22,27,0.9) 30%, transparent 100%);
+  }
+  .header-inner { position: relative; z-index: 1; text-align: center; }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--green); border: 1px solid var(--green); padding: 3px 10px; margin-bottom: 28px; opacity: 0; animation: fadein 0.6s 0.2s forwards; }
+  h1 { font-family: 'DM Serif Display', serif; font-size: clamp(32px, 6vw, 58px); color: var(--bright); line-height: 1.15; margin-bottom: 20px; opacity: 0; animation: fadein 0.7s 0.4s forwards; }
+  h1 em { font-style: italic; color: var(--amber); }
+  .sub { font-size: 13px; color: var(--mid); max-width: 520px; margin: 0 auto 36px; opacity: 0; animation: fadein 0.7s 0.6s forwards; }
+  .header-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; opacity: 0; animation: fadein 0.7s 0.8s forwards; }
+  .btn { display: inline-block; padding: 9px 20px; font-family: inherit; font-size: 12px; letter-spacing: 0.06em; text-decoration: none; border: 1px solid currentColor; transition: background 0.2s, color 0.2s; cursor: pointer; }
+  .btn-green { color: var(--green); } .btn-green:hover { background: var(--green); color: var(--bg); }
+  .btn-dim { color: var(--dim); } .btn-dim:hover { background: var(--border); color: var(--text); }
+  @keyframes fadein { to { opacity: 1; } }
+  .section-label { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); margin-bottom: 8px; }
+  h2 { font-family: 'DM Serif Display', serif; font-size: clamp(22px, 4vw, 34px); color: var(--bright); margin-bottom: 20px; line-height: 1.2; }
+  p { color: var(--mid); margin-bottom: 16px; max-width: 660px; } p strong { color: var(--text); font-weight: 500; }
+  .results-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 13px; }
+  .results-table th { text-align: left; padding: 8px 14px; color: var(--dim); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1px solid var(--border); font-weight: 400; }
+  .results-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--mid); }
+  .results-table tr.best td { color: var(--text); }
+  .results-table tr.best td:first-child { color: var(--green); }
+  .badge { display: inline-block; font-size: 9px; padding: 2px 7px; background: rgba(46,204,113,0.12); border: 1px solid rgba(46,204,113,0.3); color: var(--green); margin-left: 8px; vertical-align: middle; letter-spacing: 0.08em; }
+  .fig-block { margin-top: 36px; }
+  .fig-block img { width: 100%; border: 1px solid var(--border); display: block; }
+  .fig-caption { font-size: 11px; color: var(--dim); margin-top: 10px; padding-left: 2px; }
+  footer { border-top: 1px solid var(--border); padding: 40px 0; text-align: center; font-size: 12px; color: var(--dim); }
+  footer a { color: var(--mid); text-decoration: none; }
+  footer a:hover { color: var(--green); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-inner">
+    <div class="tag">Sensor Data Classification</div>
+    <h1>Motion Pattern <em>Recognition</em><br>Using MPU6050</h1>
+    <p class="sub">
+      Python ML pipeline classifying human motion using accelerometer and gyroscope data, with preprocessing, feature extraction, SVM, and Random Forest models.
+    </p>
+    <div class="header-links">
+      <a href="https://github.com/sobanmujtaba/Sensor-Data-Classification-for-IMU-Based-Motion-Recognition" class="btn btn-green" target="_blank">View on GitHub</a>
+      <a href="https://www.kaggle.com/datasets/igorgabriel1/har-dataset-laica-laboratory" class="btn btn-dim" target="_blank">Dataset (CSV)</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="container reveal">
+    <div class="section-label">// overview</div>
+    <h2>Project Description</h2>
+    <p>
+      This project uses data from the MPU6050 sensor to classify human motion activities such as walking, sitting, and running. The data is first preprocessed, windowed into segments, and features are extracted in both time and frequency domains. Models are then trained to predict activity labels.
+    </p>
+    <p>
+      Two machine learning models were employed: <strong>SVM (RBF kernel)</strong> and <strong>Random Forest</strong>. Evaluation metrics include accuracy, feature importance, and confusion matrices for model comparison.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="container reveal">
+    <div class="section-label">// exploratory data analysis</div>
+    <h2>Data Insights</h2>
+    <p>
+      Initial visualisations help understand sensor axis distributions and inter-axis correlations. These insights guide feature engineering and model selection.
+    </p>
+    <div class="fig-block reveal">
+      <img src="plots/eda_distribution.png" alt="Distribution of accelerometer axes">
+      <div class="fig-caption">Kernel density plots showing distributions of standardized accelerometer axes (Ax1, Ay1, Az1).</div>
+    </div>
+    <div class="fig-block reveal">
+      <img src="plots/eda_correlation.png" alt="Correlation matrix of accelerometer axes">
+      <div class="fig-caption">Correlation matrix indicating relationships between axes, highlighting dependencies between movements.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container reveal">
+    <div class="section-label">// model results</div>
+    <h2>Classification Performance</h2>
+    <p>
+      Models were trained on sliding windows of 128 samples with 50% overlap. Random Forest provides slightly higher accuracy and interpretable feature importance.
+    </p>
+
+    <table class="results-table reveal">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Accuracy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="best">
+          <td>Random Forest <span class="badge">best</span></td>
+          <td id="rf-accuracy">--</td>
+        </tr>
+        <tr>
+          <td>SVM (RBF)</td>
+          <td id="svm-accuracy">--</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="fig-block reveal">
+      <img src="plots/confusion_matrix.png" alt="Confusion matrix for Random Forest">
+      <div class="fig-caption">Confusion matrix for Random Forest on test set, showing classification accuracy across activities.</div>
+    </div>
+    <div class="fig-block reveal">
+      <img src="plots/rf_feature_importance.png" alt="Feature importance for Random Forest">
+      <div class="fig-caption">Random Forest feature importance ranking highlighting which time/frequency features contribute most to classification.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  &copy; 2026 Soban Mujtaba Baig • <a href="https://github.com/sobanmujtaba" target="_blank">GitHub</a>
+</footer>
+
+<script>
+  const reveals = document.querySelectorAll('.reveal');
+  window.addEventListener('scroll', () => {
+    reveals.forEach(el => {
+      if(el.getBoundingClientRect().top < window.innerHeight - 100) el.classList.add('visible');
+    });
+  });
+  document.getElementById('rf-accuracy').textContent = '0.9472';
+  document.getElementById('svm-accuracy').textContent = '0.9215';
+</script>
+
+</body>
+</html>
